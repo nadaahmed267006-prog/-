@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مغامرة المستقبل التعليمية</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --accent-color: #38bdf8;
+      --success-color: #22c55e;
+      --text-color: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    /* شريط المحادثة العلوي */
+    .chat-box {
+      width: 100%;
+      max-width: 800px;
+      background: var(--card-bg);
+      border: 2px solid var(--accent-color);
+      border-radius: 15px;
+      padding: 15px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      box-shadow: 0 0 15px rgba(56, 189, 248, 0.2);
+      margin-bottom: 20px;
+    }
+
+    .avatar {
+      width: 65px;
+      height: 65px;
+      border-radius: 50%;
+      background: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 35px;
+      border: 2px solid var(--accent-color);
+      flex-shrink: 0;
+    }
+
+    .message-content h4 {
+      margin: 0 0 5px 0;
+      color: var(--accent-color);
+    }
+
+    .message-content p {
+      margin: 0;
+      font-size: 1.05rem;
+      line-height: 1.4;
+    }
+
+    /* منطقة اللعبة */
+    .game-container {
+      width: 100%;
+      max-width: 800px;
+      background: #1e293b90;
+      border-radius: 20px;
+      padding: 25px;
+      backdrop-filter: blur(10px);
+      border: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 25px;
+    }
+
+    .header-info {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+
+    .level-badge {
+      background: var(--accent-color);
+      color: #000;
+      padding: 5px 15px;
+      border-radius: 20px;
+    }
+
+    /* الكلمة القابلة للسحب */
+    .draggable-word {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: white;
+      font-size: 2.2rem;
+      font-weight: bold;
+      padding: 15px 40px;
+      border-radius: 12px;
+      cursor: grab;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      transition: transform 0.2s, box-shadow 0.2s;
+      letter-spacing: 2px;
+    }
+
+    .draggable-word:active {
+      cursor: grabbing;
+      transform: scale(1.05);
+    }
+
+    /* شبكة خيارات الصور */
+    .drop-zones {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      width: 100%;
+    }
+
+    .drop-card {
+      background: var(--card-bg);
+      border: 3px dashed #475569;
+      border-radius: 15px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 160px;
+      cursor: pointer;
+      transition: border-color 0.3s, background-color 0.3s;
+    }
+
+    .drop-card.drag-over {
+      border-color: var(--accent-color);
+      background-color: #334155;
+    }
+
+    .drop-card img, .drop-card .emoji-img {
+      font-size: 80px;
+      pointer-events: none;
+    }
+
+    /* التغذية الراجعة البصرية */
+    .drop-card.correct {
+      border-color: var(--success-color);
+      background-color: rgba(34, 197, 94, 0.2);
+    }
+
+    .drop-card.wrong {
+      border-color: #ef4444;
+      background-color: rgba(239, 68, 68, 0.2);
+    }
+
+    .next-btn {
+      background: var(--success-color);
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      border-radius: 10px;
+      cursor: pointer;
+      display: none;
+      box-shadow: 0 4px 10px rgba(34, 197, 94, 0.4);
+    }
+
+    .next-btn:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- نافذة المحادثة مع شخصية المستقبل -->
+  <div class="chat-box">
+    <div class="avatar" id="robotAvatar">🤖</div>
+    <div class="message-content">
+      <h4 id="speakerName">المستقبل (Z-3000):</h4>
+      <p id="dialogueText">مرحباً يا بطل المستقبل! اسحب الكلمة الإنجليزية وضضعها فوق الصورة التي تمثلها بشكل صحيح.</p>
+    </div>
+  </div>
+
+  <!-- منطقة اللعبة الرئيسية -->
+  <div class="game-container">
+    <div class="header-info">
+      <span class="level-badge" id="levelDisplay">المستوى 1 / 6</span>
+      <div id="childStatus">الطفل المستكشف: 🧑‍🚀</div>
+    </div>
+
+    <!-- الكلمة المستهدفة للسحب -->
+    <div id="wordContainer">
+      <div class="draggable-word" id="dragWord" draggable="true"></div>
+    </div>
+
+    <!-- صور الخيارات (أهداف الإسقاط) -->
+    <div class="drop-zones" id="dropZones"></div>
+
+    <button class="next-btn" id="nextBtn" onclick="loadNextLevel()">المستوى التالي ➔</button>
+  </div>
+
+  <script>
+    // --- محرك الصوتيات (Web Audio API) ---
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // صوت عند سحب الكلمة
+    function playDragSound() {
+      initAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(500, audioCtx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.1);
+    }
+
+    // صوت الإجابة الصحيحة
+    function playCorrectSound() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+      notes.forEach((freq, index) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + index * 0.08);
+        gain.gain.setValueAtTime(0.15, now + index * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + index * 0.08 + 0.2);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + index * 0.08);
+        osc.stop(now + index * 0.08 + 0.2);
+      });
+    }
+
+    // صوت الإجابة الخاطئة
+    function playWrongSound() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now); // A3
+      osc.frequency.setValueAtTime(164.81, now + 0.12); // E3
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    }
+
+    // صوت الفوز باللعبة
+    function playWinSound() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const notes = [440, 554.37, 659.25, 880, 659.25, 880];
+      notes.forEach((freq, index) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + index * 0.12);
+        gain.gain.setValueAtTime(0.2, now + index * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + index * 0.12 + 0.3);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + index * 0.12);
+        osc.stop(now + index * 0.12 + 0.3);
+      });
+    }
+
+    // بيانات المستويات الـ 6
+    const levels = [
+      {
+        id: 1,
+        title: "الألوان (Colors)",
+        word: "RED",
+        options: [
+          { symbol: "🍎", isCorrect: true },
+          { symbol: "🍌", isCorrect: false },
+          { symbol: "🐸", isCorrect: false }
+        ],
+        intro: "أهلاً بك! دعنا نبدأ بفك شفرة الألوان. اسحب كلمة RED إلى الشيء الذي يحمل هذا اللون!"
+      },
+      {
+        id: 2,
+        title: "الحيوانات (Animals)",
+        word: "LION",
+        options: [
+          { symbol: "🐰", isCorrect: false },
+          { symbol: "🦁", isCorrect: true },
+          { symbol: "🐼", isCorrect: false }
+        ],
+        intro: "أحسنت! الآن لدينا كائن مفترس من الماضي، ابحث عن صورة LION!"
+      },
+      {
+        id: 3,
+        title: "الفواكه (Fruits)",
+        word: "APPLE",
+        options: [
+          { symbol: "🍇", isCorrect: false },
+          { symbol: "🍊", isCorrect: false },
+          { symbol: "🍎", isCorrect: true }
+        ],
+        intro: "ممتاز جداً! سفينتنا بحاجة إلى طاقة الفواكه. أين هي الـ APPLE؟"
+      },
+      {
+        id: 4,
+        title: "وسائل المواصلات (Transport)",
+        word: "ROCKET",
+        options: [
+          { symbol: "🚀", isCorrect: true },
+          { symbol: "🚗", isCorrect: false },
+          { symbol: "🚲", isCorrect: false }
+        ],
+        intro: "رائع! حان وقت الطيران إلى المجرة! اسحب كلمة ROCKET لمركبتنا الفضائية!"
+      },
+      {
+        id: 5,
+        title: "الأشكال (Shapes)",
+        word: "STAR",
+        options: [
+          { symbol: "⚽", isCorrect: false },
+          { symbol: "⭐", isCorrect: true },
+          { symbol: "📦", isCorrect: false }
+        ],
+        intro: "اقتربنا من الإنهاء! اسحب كلمة STAR إلى الشكل المضيء في السماء!"
+      },
+      {
+        id: 6,
+        title: "أجزاء الجسم (Body Parts)",
+        word: "EYE",
+        options: [
+          { symbol: "👂", isCorrect: false },
+          { symbol: "🖐️", isCorrect: false },
+          { symbol: "👁️", isCorrect: true }
+        ],
+        intro: "المستوى الأخير! نتاج الملاحظة والذكاء، أين هي الـ EYE؟"
+      }
+    ];
+
+    let currentLevelIdx = 0;
+
+    const dragWord = document.getElementById('dragWord');
+    const dropZonesContainer = document.getElementById('dropZones');
+    const dialogueText = document.getElementById('dialogueText');
+    const levelDisplay = document.getElementById('levelDisplay');
+    const nextBtn = document.getElementById('nextBtn');
+    const childStatus = document.getElementById('childStatus');
+
+    function initLevel() {
+      const level = levels[currentLevelIdx];
+      
+      // تحديث النصوص والواجهة
+      levelDisplay.textContent = `المستوى ${level.id} / ${levels.length}`;
+      dialogueText.textContent = level.intro;
+      dragWord.textContent = level.word;
+      dragWord.style.display = 'block';
+      nextBtn.style.display = 'none';
+      childStatus.textContent = "الطفل المستكشف: 🧑‍🚀";
+
+      // خلط الخيارات عشوائياً
+      const shuffledOptions = [...level.options].sort(() => Math.random() - 0.5);
+
+      // بناء مناطق الإسقاط
+      dropZonesContainer.innerHTML = '';
+      shuffledOptions.forEach((opt) => {
+        const card = document.createElement('div');
+        card.className = 'drop-card';
+        card.dataset.correct = opt.isCorrect;
+        
+        const emoji = document.createElement('div');
+        emoji.className = 'emoji-img';
+        emoji.textContent = opt.symbol;
+        card.appendChild(emoji);
+
+        // إضافة أحداث السحب والإفلات
+        card.addEventListener('dragover', handleDragOver);
+        card.addEventListener('dragleave', handleDragLeave);
+        card.addEventListener('drop', handleDrop);
+
+        dropZonesContainer.appendChild(card);
+      });
+    }
+
+    // إعدادات السحب
+    dragWord.addEventListener('dragstart', (e) => {
+      playDragSound();
+      e.dataTransfer.setData('text/plain', dragWord.textContent);
+    });
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      this.classList.add('drag-over');
+    }
+
+    function handleDragLeave() {
+      this.classList.remove('drag-over');
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      this.classList.remove('drag-over');
+
+      const isCorrect = this.dataset.correct === 'true';
+
+      if (isCorrect) {
+        this.classList.add('correct');
+        dialogueText.textContent = "إجابة رائعة وعمل إحترافي! لقد طابقت الكلمة بنجاح 🎯";
+        childStatus.textContent = "الطفل المستكشف: 🥳";
+        dragWord.style.display = 'none';
+        
+        // إيقاف تفاعل باقي الكروت
+        document.querySelectorAll('.drop-card').forEach(card => {
+          card.replaceWith(card.cloneNode(true));
+        });
+
+        if (currentLevelIdx < levels.length - 1) {
+          playCorrectSound();
+          nextBtn.style.display = 'block';
+        } else {
+          playWinSound();
+          dialogueText.textContent = "مذهل! لقد أكملت كافة المستويات الـ 6 بنجاح وأصبحت بطلاً مستقبلياً! 🚀🏆";
+        }
+      } else {
+        playWrongSound();
+        this.classList.add('wrong');
+        dialogueText.textContent = "محاولة خاطئة! حاول مرة أخرى واسحب الكلمة للصورة الصحيحة 💡";
+        childStatus.textContent = "الطفل المستكشف: 🤔";
+        setTimeout(() => {
+          this.classList.remove('wrong');
+        }, 1000);
+      }
+    }
+
+    function loadNextLevel() {
+      currentLevelIdx++;
+      initLevel();
+    }
+
+    // بدء اللعبة
+    initLevel();
+  </script>
+</body>
+</html>
